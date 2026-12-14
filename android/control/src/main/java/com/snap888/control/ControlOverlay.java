@@ -83,9 +83,10 @@ public final class ControlOverlay extends FrameLayout {
         addSlider(box,R.string.control_scale,"scale",50,180,Math.round(settings.controlScale()*100),v->settings.setControlScale(v/100f));
         new AlertDialog.Builder(activity).setTitle(R.string.control_analog_settings).setView(box).setPositiveButton(android.R.string.ok,(d,w)->controls.invalidate()).show();
     }
-    private void addSlider(LinearLayout box,int title,String tag,int min,int max,int value,java.util.function.IntConsumer save){
+    private interface SliderValueListener { void onValue(int value); }
+    private void addSlider(LinearLayout box,int title,String tag,int min,int max,int value,SliderValueListener save){
         TextView label=new TextView(activity);label.setText(title);box.addView(label);SeekBar seek=new SeekBar(activity);seek.setMax(max-min);seek.setProgress(Math.max(0,Math.min(max-min,value-min)));box.addView(seek);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar b,int p,boolean u){if(u)save.accept(p+min);}
+            public void onProgressChanged(SeekBar b,int p,boolean u){if(u)save.onValue(p+min);}
             public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}
         });
     }
