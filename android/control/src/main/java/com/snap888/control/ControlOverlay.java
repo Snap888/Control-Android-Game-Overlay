@@ -19,6 +19,8 @@ public final class ControlOverlay extends FrameLayout {
     private final FpsHud hud; private final TouchControlsView controls;
     private final TextView gamepadButton,settingsButton,keyboardButton;
     private boolean gameRunning=true;
+    private final android.os.Handler hudHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable hudTicker=new Runnable(){ @Override public void run(){ if(gameRunning){ updatePerformance(); hudHandler.postDelayed(this,500); } } };
     public ControlOverlay(Activity activity,ControlHost host){
         super(activity); this.activity=activity;this.host=host;settings=new ControlSettings(activity);
         setClipChildren(false); setClipToPadding(false);
@@ -32,7 +34,10 @@ public final class ControlOverlay extends FrameLayout {
         settingsButton=action("⚙️",this::showSettings,actions);
         keyboardButton=action("⌨️",this::toggleKeyboard,actions);
         refresh();
+        hudHandler.post(hudTicker);
     }
+    @Override protected void onDetachedFromWindow(){ hudHandler.removeCallbacks(hudTicker); super.onDetachedFromWindow(); }
+    @Override protected void onAttachedToWindow(){ super.onAttachedToWindow(); hudHandler.removeCallbacks(hudTicker); hudHandler.post(hudTicker); }
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private TextView action(String label,Runnable click,LinearLayout parent){
         TextView v=new TextView(activity);v.setText(label);v.setTextSize(22);v.setGravity(Gravity.CENTER);
@@ -40,7 +45,7 @@ public final class ControlOverlay extends FrameLayout {
         parent.addView(v,p);v.setOnClickListener(w->click.run());return v;
     }
     private GradientDrawable round(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(14));d.setStroke(dp(1),0x66FFFFFF);return d;}
-    public void setGameRunning(boolean running){gameRunning=running;refresh();}
+    public void setGameRunning(boolean running){gameRunning=running;hudHandler.removeCallbacks(hudTicker);refresh();if(running&&isAttachedToWindow())hudHandler.post(hudTicker);}
     public void updatePerformance(){hud.update(host.getPerformanceSnapshot());}
     public void setHudVisible(boolean visible){settings.setHudEnabled(visible);refresh();}
     public void setControlsVisible(boolean visible){settings.setControlsVisible(visible);refresh();}
